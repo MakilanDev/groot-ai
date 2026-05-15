@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Groot AI — Your Smart Forest Friend 🌿</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --forest:#050e06; --moss:#0d1f0f; --bark:#1a3a1e;
+  --leaf:#4a9e50; --bright-leaf:#6fcf74; --glow:#a8e6ab;
+  --golden:#f5c842; --amber:#e8a020;
+  --text:#d4edd6; --sub:#7aab7e;
+  --danger:#e85d4a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+html,body{height:100%;font-family:'Nunito',sans-serif;color:var(--text);overflow-x:hidden}
+body{
+  background:var(--forest) url('static/img/grootBG.jpeg') no-repeat center center fixed;
+  background-size:cover;
+  min-height:100vh;
+  cursor:auto;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:rgba(5,14,6,0.10);
+  pointer-events:none;
+}
+
+/* Canvas layer */
+#particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* Orb layer */
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(80px);animation:orb-drift ease-in-out infinite alternate}
+.orb-1{width:600px;height:600px;background:radial-gradient(circle,rgba(74,158,80,.18),transparent 70%);top:-100px;left:-150px;animation-duration:18s}
+.orb-2{width:500px;height:500px;background:radial-gradient(circle,rgba(245,200,66,.08),transparent 70%);bottom:-80px;right:-100px;animation-duration:22s;animation-delay:-8s}
+.orb-3{width:350px;height:350px;background:radial-gradient(circle,rgba(111,207,116,.12),transparent 70%);top:40%;left:60%;animation-duration:15s;animation-delay:-4s}
+@keyframes orb-drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(40px,30px) scale(1.12)}}
+
+/* Entrance overlay */
+#intro{position:fixed;inset:0;z-index:200;background:var(--forest);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;transition:opacity .8s ease,visibility .8s}
+#intro.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.intro-ring{width:80px;height:80px;border-radius:50%;border:2px solid rgba(111,207,116,0.2);border-top-color:var(--bright-leaf);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.intro-text{font-family:'Fredoka One',cursive;font-size:18px;color:rgba(111,207,116,0.5);letter-spacing:3px;animation:pulse-text 1.5s ease-in-out infinite}
+@keyframes pulse-text{0%,100%{opacity:.4}50%{opacity:1}}
+
+/* ── NAV ── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 48px;
+  background:rgba(5,14,6,0);
+  backdrop-filter:blur(0px);
+  border-bottom:1px solid rgba(74,158,80,0);
+  transition:all .6s ease;
+}
+nav.scrolled{
+  background:rgba(5,14,6,0.72);
+  backdrop-filter:blur(24px);
+  border-bottom-color:rgba(74,158,80,0.18);
+  box-shadow:0 4px 32px rgba(0,0,0,0.35);
+}
+
+/* Glossy nav glass effect */
+nav.scrolled::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(111,207,116,0.07) 0%,transparent 100%);
+  pointer-events:none;border-bottom:1px solid rgba(111,207,116,0.08);
+}
+
+/* Logo image – glossy badge */
+.logo{
+  display:flex;align-items:center;gap:10px;
+  opacity:0;transform:translateY(-10px);
+  transition:opacity .6s .6s,transform .6s .6s;
+  filter:drop-shadow(0 0 14px rgba(111,207,116,0.55)) drop-shadow(0 0 30px rgba(74,158,80,0.3));
+}
+nav.ready .logo{opacity:1;transform:translateY(0)}
+.logo img{height:54px;width:auto;object-fit:contain;}
+
+.nav-btns{display:flex;gap:10px;opacity:0;transform:translateY(-10px);transition:opacity .6s .8s,transform .6s .8s}
+nav.ready .nav-btns{opacity:1;transform:translateY(0)}
+.nav-btn{
+  padding:8px 22px;border-radius:20px;border:none;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;transition:all .2s;
+}
+.nav-btn-outline{
+  background:rgba(111,207,116,0.07);
+  border:1px solid rgba(111,207,116,0.35);
+  color:var(--bright-leaf);
+  backdrop-filter:blur(8px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.07),0 2px 8px rgba(0,0,0,0.2);
+}
+.nav-btn-outline:hover{background:rgba(74,158,80,0.18);border-color:rgba(111,207,116,0.6)}
+.nav-btn-solid{
+  background:linear-gradient(135deg,var(--leaf),var(--bright-leaf));
+  color:#050e06;
+  box-shadow:0 4px 20px rgba(74,158,80,0.45),inset 0 1px 0 rgba(255,255,255,0.25);
+}
+.nav-btn-solid:hover{transform:scale(1.05) translateY(-1px);box-shadow:0 8px 28px rgba(74,158,80,0.65)}
+
+/* ── HERO ── */
+.hero{
+  position:relative;z-index:1;
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;
+  padding:100px 20px 100px;
+  min-height:100vh;
+  justify-content:center;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:rgba(74,158,80,0.10);
+  border:1px solid rgba(74,158,80,0.3);
+  border-radius:20px;padding:5px 16px;font-size:12px;font-weight:800;
+  color:var(--bright-leaf);margin-bottom:28px;letter-spacing:.5px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .7s .1s,transform .7s .1s;
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 12px rgba(74,158,80,0.15),inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.hero-badge.visible{opacity:1;transform:translateY(0)}
+
+/* ── Groot image in hero (replaces text title) ── */
+.hero-logo-img{
+  width:min(500px,80vw);
+  margin-bottom:14px;
+  opacity:0;transform:translateY(30px) scale(0.92);
+  transition:opacity .9s .25s,transform .9s .25s;
+  filter:
+    drop-shadow(0 0 30px rgba(111,207,116,0.7))
+    drop-shadow(0 0 70px rgba(74,158,80,0.45))
+    drop-shadow(0 0 120px rgba(74,158,80,0.22));
+  animation:logo-float 4s ease-in-out infinite;
+}
+.hero-logo-img.visible{opacity:1;transform:translateY(0) scale(1)}
+@keyframes logo-float{
+  0%,100%{filter:drop-shadow(0 0 30px rgba(111,207,116,0.7)) drop-shadow(0 0 70px rgba(74,158,80,0.45)) drop-shadow(0 0 4px rgba(245,200,66,0.25));transform:translateY(0)}
+  50%{filter:drop-shadow(0 0 50px rgba(111,207,116,0.95)) drop-shadow(0 0 100px rgba(74,158,80,0.6)) drop-shadow(0 0 8px rgba(245,200,66,0.45));transform:translateY(-10px)}
+}
+
+/* ── "I Am Groot" image below logo ── */
+.hero-iamgroot-img{
+  width:min(520px,82vw);
+  margin-bottom:24px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .8s .45s,transform .8s .45s;
+  filter:drop-shadow(0 0 18px rgba(74,158,80,0.5)) drop-shadow(0 0 50px rgba(74,158,80,0.25));
+}
+.hero-iamgroot-img.visible{opacity:1;transform:translateY(0)}
+
+/* animated text below I am Groot image */
+.hero-tagline{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(16px,2.5vw,24px);
+  color:rgba(168,230,171,0.85);margin-bottom:20px;
+  opacity:0;transform:translateY(24px);
+  transition:opacity .7s .6s,transform .7s .6s;
+  text-shadow:0 0 20px rgba(111,207,116,0.5);
+}
+.hero-tagline.visible{opacity:1;transform:translateY(0)}
+
+/* Typewriter text effect */
+.typewriter-wrap{
+  display:inline-block;
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(16px,2.5vw,24px);
+  color:var(--bright-leaf);
+  min-height:32px;
+}
+.typewriter-cursor{
+  display:inline-block;width:2px;background:var(--bright-leaf);
+  margin-left:2px;animation:blink .75s step-end infinite;vertical-align:middle;height:1em;
+}
+@keyframes blink{50%{opacity:0}}
+
+.hero-desc{
+  font-size:clamp(14px,1.6vw,17px);color:var(--sub);
+  max-width:520px;line-height:1.8;margin-bottom:44px;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .7s .75s,transform .7s .75s;
+}
+.hero-desc.visible{opacity:1;transform:translateY(0)}
+
+.hero-btns{
+  display:flex;gap:16px;justify-content:center;flex-wrap:wrap;
+  opacity:0;transform:translateY(20px);
+  transition:opacity .7s .9s,transform .7s .9s;
+}
+.hero-btns.visible{opacity:1;transform:translateY(0)}
+.hero-btn-main{
+  padding:16px 42px;border-radius:14px;border:none;cursor:pointer;
+  font-family:'Fredoka One',cursive;font-size:18px;
+  background:linear-gradient(135deg,var(--leaf),var(--bright-leaf));
+  color:#050e06;
+  box-shadow:0 8px 30px rgba(74,158,80,0.45),0 0 60px rgba(74,158,80,0.15),inset 0 1px 0 rgba(255,255,255,0.25);
+  transition:all .3s;position:relative;overflow:hidden;
+}
+.hero-btn-main::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(255,255,255,.18),transparent);transform:translateX(-100%);transition:transform .5s}
+.hero-btn-main:hover::after{transform:translateX(100%)}
+.hero-btn-main:hover{transform:scale(1.05) translateY(-3px);box-shadow:0 14px 40px rgba(74,158,80,0.65)}
+.hero-btn-sec{
+  padding:16px 42px;border-radius:14px;
+  background:rgba(111,207,116,0.06);
+  border:1px solid rgba(111,207,116,0.35);
+  color:var(--bright-leaf);cursor:pointer;
+  font-family:'Fredoka One',cursive;font-size:18px;transition:all .3s;
+  backdrop-filter:blur(10px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.hero-btn-sec:hover{background:rgba(74,158,80,0.14);border-color:rgba(111,207,116,0.6);transform:translateY(-3px)}
+
+/* Scroll indicator */
+.scroll-hint{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:hint-in 1s 2.2s forwards;
+}
+@keyframes hint-in{to{opacity:1}}
+.scroll-line{width:1px;height:60px;background:linear-gradient(to bottom,rgba(111,207,116,.6),transparent);animation:scroll-flow 2s ease-in-out infinite}
+@keyframes scroll-flow{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.scroll-text{font-size:10px;letter-spacing:3px;color:rgba(111,207,116,0.4);text-transform:uppercase}
+
+/* ── VIDEO SCROLL SECTIONS ── */
+section{position:relative;z-index:1}
+
+/* Video section shared */
+.video-section{
+  position:relative;z-index:1;
+  padding:0;
+  width:100%;
+  overflow:hidden;
+}
+.video-wrapper{
+  position:relative;width:100%;
+  background:#000;
+  opacity:0;transform:scale(0.96);
+  transition:opacity 1s,transform 1s;
+}
+.video-wrapper.visible{opacity:1;transform:scale(1)}
+.video-wrapper video{
+  width:100%;height:auto;max-height:80vh;
+  object-fit:cover;display:block;
+}
+/* Gradient overlays on video */
+.video-wrapper::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:120px;
+  background:linear-gradient(to bottom,var(--forest),transparent);
+  z-index:2;pointer-events:none;
+}
+.video-wrapper::after{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:120px;
+  background:linear-gradient(to top,var(--forest),transparent);
+  z-index:2;pointer-events:none;
+}
+
+/* Caption below video */
+.video-caption{
+  text-align:center;
+  padding:28px 20px 60px;
+  background:linear-gradient(to bottom,var(--forest),var(--moss) 60%,var(--forest));
+}
+.video-caption h2{
+  font-family:'Fredoka One',cursive;
+  font-size:clamp(24px,4vw,40px);
+  background:linear-gradient(135deg,var(--bright-leaf),var(--golden));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:10px;
+}
+.video-caption p{
+  color:var(--sub);font-size:clamp(14px,1.6vw,17px);max-width:560px;margin:0 auto;line-height:1.7;
+}
+
+/* ── FEATURES ── */
+.features-section{padding:80px 40px 100px;max-width:1100px;margin:0 auto}
+.section-label{
+  font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--leaf);
+  margin-bottom:16px;
+  opacity:0;transform:translateY(20px);transition:opacity .6s,transform .6s;
+}
+.section-label.visible{opacity:1;transform:translateY(0)}
+.section-title{
+  font-family:'Fredoka One',cursive;font-size:clamp(32px,5vw,52px);
+  line-height:1.1;margin-bottom:60px;
+  opacity:0;transform:translateY(24px);transition:opacity .7s .1s,transform .7s .1s;
+}
+.section-title.visible{opacity:1;transform:translateY(0)}
+.section-title span{
+  background:linear-gradient(135deg,var(--bright-leaf),var(--golden));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.feat-card{
+  background:rgba(15,34,17,0.45);
+  border:1px solid rgba(74,158,80,0.12);
+  border-radius:20px;padding:28px;
+  /* Glossy effect */
+  backdrop-filter:blur(14px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 4px 24px rgba(0,0,0,0.35);
+  transition:all .4s;
+  opacity:0;transform:translateY(32px);
+  position:relative;overflow:hidden;
+}
+.feat-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(111,207,116,0.07) 0%,transparent 60%);
+  opacity:0;transition:opacity .4s;border-radius:20px;
+}
+.feat-card:hover::before{opacity:1}
+.feat-card.visible{opacity:1;transform:translateY(0)}
+.feat-card:hover{
+  background:rgba(20,50,22,0.6);border-color:rgba(111,207,116,0.28);
+  transform:translateY(-6px);
+  box-shadow:0 20px 40px rgba(0,0,0,0.5),0 0 30px rgba(74,158,80,0.1),inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.feat-icon{font-size:36px;margin-bottom:16px;display:block;filter:drop-shadow(0 0 8px rgba(111,207,116,0.3))}
+.feat-title{font-family:'Fredoka One',cursive;font-size:18px;color:var(--bright-leaf);margin-bottom:8px}
+.feat-desc{font-size:13px;color:var(--sub);line-height:1.6}
+.feat-line{width:32px;height:2px;background:linear-gradient(90deg,var(--leaf),transparent);margin-top:16px;border-radius:2px}
+
+/* STATS ROW */
+.stats-section{padding:60px 40px;border-top:1px solid rgba(74,158,80,0.07);border-bottom:1px solid rgba(74,158,80,0.07)}
+.stats-inner{max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:40px;text-align:center}
+.stat-item{opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s;}
+.stat-item.visible{opacity:1;transform:translateY(0)}
+.stat-number{
+  font-family:'Fredoka One',cursive;font-size:clamp(36px,6vw,64px);
+  background:linear-gradient(135deg,var(--bright-leaf),var(--golden));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  line-height:1;margin-bottom:8px;
+}
+.stat-label{font-size:13px;color:var(--sub);letter-spacing:.5px}
+
+/* TESTIMONIAL-STYLE CALLOUT */
+.callout-section{padding:80px 40px;text-align:center}
+.callout-inner{
+  max-width:720px;margin:0 auto;
+  background:rgba(15,34,17,0.38);
+  border:1px solid rgba(74,158,80,0.15);
+  border-radius:28px;padding:60px 48px;
+  backdrop-filter:blur(18px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 8px 40px rgba(0,0,0,0.4);
+  position:relative;overflow:hidden;
+  opacity:0;transform:translateY(32px) scale(.98);
+  transition:opacity .8s,transform .8s;
+}
+.callout-inner.visible{opacity:1;transform:translateY(0) scale(1)}
+.callout-inner::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(74,158,80,0.10),transparent 70%);
+  pointer-events:none;
+}
+.callout-quote{font-family:'Cinzel',serif;font-size:clamp(22px,4vw,38px);line-height:1.3;margin-bottom:24px;font-weight:700}
+.callout-quote span{
+  background:linear-gradient(135deg,var(--bright-leaf),var(--golden));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.callout-sub{font-size:14px;color:var(--sub);max-width:440px;margin:0 auto 36px;line-height:1.7}
+.callout-btn{
+  padding:16px 44px;border-radius:14px;border:none;cursor:pointer;
+  font-family:'Fredoka One',cursive;font-size:18px;
+  background:linear-gradient(135deg,var(--leaf),var(--bright-leaf));
+  color:#050e06;
+  box-shadow:0 8px 30px rgba(74,158,80,0.4),inset 0 1px 0 rgba(255,255,255,0.22);
+  transition:all .3s;
+}
+.callout-btn:hover{transform:scale(1.05) translateY(-2px);box-shadow:0 14px 40px rgba(74,158,80,0.6)}
+
+/* AUTH MODALS */
+.modal-bg{display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.85);backdrop-filter:blur(10px);align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.auth-box{
+  background:linear-gradient(145deg,rgba(13,31,15,0.96),rgba(5,14,6,0.98));
+  border:1px solid rgba(74,158,80,0.22);border-radius:24px;
+  padding:38px 38px 32px;width:100%;max-width:430px;
+  box-shadow:0 30px 80px rgba(0,0,0,0.8),0 0 60px rgba(74,158,80,0.06),inset 0 1px 0 rgba(255,255,255,0.06);
+  animation:box-in .35s cubic-bezier(.22,1,.36,1);position:relative;
+}
+@keyframes box-in{from{opacity:0;transform:scale(.88) translateY(28px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.auth-groot{display:flex;justify-content:center;margin-bottom:16px}
+.auth-groot img{width:110px;height:auto;filter:drop-shadow(0 0 18px rgba(111,207,116,0.6));animation:groot-idle 2s ease-in-out infinite alternate}
+@keyframes groot-idle{0%{transform:rotate(-4deg)}100%{transform:rotate(4deg)}}
+.auth-title{font-family:'Fredoka One',cursive;font-size:24px;text-align:center;margin-bottom:4px;background:linear-gradient(135deg,var(--bright-leaf),var(--golden));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.auth-sub{text-align:center;font-size:12px;color:var(--sub);margin-bottom:24px}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:11px;font-weight:800;color:var(--sub);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.form-group input,.form-group select{width:100%;padding:12px 14px;background:rgba(74,158,80,0.06);border:1px solid rgba(74,158,80,0.18);border-radius:12px;color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;outline:none;transition:all .2s}
+.form-group input:focus,.form-group select:focus{border-color:rgba(111,207,116,0.45);box-shadow:0 0 0 3px rgba(74,158,80,0.08)}
+.form-group input::placeholder{color:rgba(74,158,80,0.3)}
+.form-group select option{background:#0d1f0f}
+.btn-auth{width:100%;padding:13px;border-radius:14px;border:none;cursor:pointer;font-family:'Fredoka One',cursive;font-size:18px;background:linear-gradient(135deg,var(--leaf),var(--bright-leaf));color:#050e06;margin-top:6px;box-shadow:0 4px 20px rgba(74,158,80,0.35),inset 0 1px 0 rgba(255,255,255,0.2);transition:all .2s}
+.btn-auth:hover{transform:scale(1.03);box-shadow:0 6px 28px rgba(74,158,80,0.6)}
+.auth-switch{text-align:center;font-size:13px;color:var(--sub);margin-top:16px}
+.auth-switch a{color:var(--bright-leaf);font-weight:800;cursor:pointer;text-decoration:none}
+.auth-switch a:hover{text-decoration:underline}
+.auth-error{background:rgba(232,93,74,0.1);border:1px solid rgba(232,93,74,0.25);border-radius:10px;padding:10px;font-size:12px;color:#ff9988;margin-bottom:12px;text-align:center;display:none}
+.auth-close{position:absolute;top:14px;right:18px;background:none;border:none;color:var(--sub);font-size:22px;cursor:pointer;padding:4px;line-height:1}
+.auth-close:hover{color:var(--text)}
+
+/* FOOTER */
+footer{position:relative;z-index:1;text-align:center;padding:32px;font-size:12px;color:rgba(122,171,126,0.35);border-top:1px solid rgba(74,158,80,0.06)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  body{
+    background-image:url('static/img/grootBGMob.jpeg');
+    background-attachment:scroll;
+    background-position:center top;
+    background-size:cover;
+  }
+
+  nav{padding:14px 20px}
+
+  .hero{
+    padding:130px 24px 100px;
+    justify-content:center;
+  }
+
+  .hero-badge{
+    font-size:11px;
+    padding:5px 12px;
+    margin-bottom:20px;
+    text-align:center;
+  }
+
+  .hero-logo-img{width:min(340px,85vw);margin-bottom:10px}
+  .hero-iamgroot-img{width:min(360px,88vw);margin-bottom:18px}
+
+  .hero-tagline{
+    font-size:clamp(15px,4vw,20px);
+    margin-bottom:16px;
+    padding:0 8px;
+  }
+
+  .hero-desc{
+    font-size:14px;
+    line-height:1.7;
+    margin-bottom:32px;
+    padding:0 4px;
+  }
+
+  .hero-btns{
+    flex-direction:column;
+    align-items:center;
+    width:100%;
+    max-width:320px;
+    gap:12px;
+  }
+
+  .hero-btn-main,.hero-btn-sec{
+    width:100%;
+    padding:15px 24px;
+    font-size:17px;
+  }
+
+  .features-section{padding:60px 20px 80px}
+  .feat-grid{grid-template-columns:1fr;gap:14px}
+  .feat-card{padding:22px 20px}
+
+  .stats-section{padding:50px 24px}
+  .stats-inner{grid-template-columns:1fr;gap:28px}
+  .stat-number{font-size:clamp(40px,10vw,56px)}
+
+  .callout-section{padding:60px 20px}
+  .callout-inner{padding:36px 22px;border-radius:20px}
+  .callout-quote{font-size:clamp(20px,5.5vw,28px)}
+  .callout-btn{width:100%;max-width:300px;font-size:17px}
+
+  footer{padding:24px 20px;font-size:11px}
+
+  .auth-box{
+    margin:16px;
+    padding:28px 22px;
+    max-width:calc(100vw - 32px);
+  }
+
+  .orb-1{width:300px;height:300px}
+  .orb-2{width:250px;height:250px}
+  .orb-3{width:180px;height:180px}
+
+  .video-wrapper video{max-height:60vh}
+}
+
+@media(max-width:480px){
+  .nav-btn-outline{display:none}
+  .feat-grid{grid-template-columns:1fr}
+  .hero-logo-img{width:min(290px,90vw)}
+  .hero-iamgroot-img{width:min(310px,92vw)}
+  body{background-position:center 8%}
+}
+</style>
+</head>
+<body>
+
+<!-- Intro splash -->
+<div id="intro">
+  <div class="intro-ring"></div>
+  <div class="intro-text">GROOT AI</div>
+</div>
+
+<!-- Ambient orbs -->
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- Particle canvas -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <div class="logo">
+    <img src="static/img/AI.png" alt="Groot AI Logo">
+  </div>
+  <div class="nav-btns">
+    <button class="nav-btn nav-btn-outline" onclick="openModal('loginModal')">Login</button>
+    <button class="nav-btn nav-btn-solid" onclick="openModal('signupModal')">Sign Up</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">🌿 Safe for Kids · Powered by Forest Magic · Free!</div>
+
+  <!-- I Am Groot image -->
+  <img
+    src="static/img/groot_Logo.png"
+    alt="I Am Groot"
+    class="hero-iamgroot-img"
+    id="heroIamGrootImg"
+  >
+
+  <!-- Animated typewriter tagline -->
+  <div class="hero-tagline">
+    <span class="typewriter-wrap" id="typewriterEl"></span><span class="typewriter-cursor"></span>
+  </div>
+
+  <p class="hero-desc" id="heroDesc">
+    This is a kid-friendly Groot AI chatbot that helps children learn topics like maths, science, English, space, animals, quizzes, fun facts, images, and videos.🌱
+  </p>
+  <div class="hero-btns" id="heroBtns">
+    <button class="hero-btn-main" onclick="openModal('signupModal')">🌿 Start Learning Free!</button>
+    <button class="hero-btn-sec" onclick="openModal('loginModal')">Already have an account?</button>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-text">Scroll</div>
+    <div class="scroll-line"></div>
+  </div>
+</div>
+
+<!-- VIDEO SECTION 1: Groot is jolly, fun, friendly AI -->
+<section class="video-section">
+  <div class="video-wrapper" id="videoWrap1">
+    <video id="video1" muted loop playsinline preload="none"
+      src="static/video/Groot.mp4">
+      <!-- Fallback poster while loading -->
+    </video>
+  </div>
+  <div class="video-caption">
+    <h2>🌿 Groot is Jolly, Fun & Friendly AI</h2>
+    <p>Groot brings joy to every learning moment — always cheerful, always kind, and ready to explore the world with you!</p>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-section">
+  <div class="stats-inner">
+    <div class="stat-item">
+      <div class="stat-number" data-count="50000">0</div>
+      <div class="stat-label">Young Learners</div>
+    </div>
+    <div class="stat-item" style="transition-delay:.15s">
+      <div class="stat-number" data-count="1000000">0</div>
+      <div class="stat-label">Questions Answered</div>
+    </div>
+    <div class="stat-item" style="transition-delay:.3s">
+      <div class="stat-number" data-suffix="%">100</div>
+      <div class="stat-label">Always Safe</div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEO SECTION 2: Groot is still training -->
+<section class="video-section">
+  <div class="video-wrapper" id="videoWrap2">
+    <video id="video2" muted loop playsinline preload="none"
+      src="static/video/Groot_1.mp4">
+    </video>
+  </div>
+  <div class="video-caption">
+    <h2>🌱 Groot is Still Training</h2>
+    <p>
+      Groot learns a little every day! We train Groot with care — feeding it safe facts, fun topics, and kid-friendly knowledge. The more children chat, the smarter and warmer Groot becomes. Think of it as watering a forest: slowly, patiently, joyfully. 🌳
+    </p>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features-section">
+  <div class="section-label">What Groot Can Do</div>
+  <div class="section-title">Everything a little learner<br><span>could ever need</span></div>
+  <div class="feat-grid">
+    <div class="feat-card" style="transition-delay:.05s">
+      <span class="feat-icon">🧠</span>
+      <div class="feat-title">Understands Any Typing</div>
+      <div class="feat-desc">Spelling mistakes? Grammar errors? No problem! Groot understands exactly what you mean, no matter how you type it.</div>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat-card" style="transition-delay:.12s">
+      <span class="feat-icon">💭</span>
+      <div class="feat-title">Remembers Everything</div>
+      <div class="feat-desc">Groot remembers your name, age, and all your past conversations — so every chat feels like reuniting with an old friend.</div>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat-card" style="transition-delay:.19s">
+      <span class="feat-icon">🎯</span>
+      <div class="feat-title">Fun Quizzes</div>
+      <div class="feat-desc">Click answer options for quizzes and Groot tells you if you're right instantly with encouraging feedback!</div>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat-card" style="transition-delay:.26s">
+      <span class="feat-icon">🖼️</span>
+      <div class="feat-title">Images & Videos</div>
+      <div class="feat-desc">Click images to view, share on social media, or copy links! Watch embedded educational videos right in chat.</div>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat-card" style="transition-delay:.33s">
+      <span class="feat-icon">🐾</span>
+      <div class="feat-title">Animal Facts</div>
+      <div class="feat-desc">Learn about amazing animals from around the world with pictures and fun facts that'll wow your friends!</div>
+      <div class="feat-line"></div>
+    </div>
+    <div class="feat-card" style="transition-delay:.4s">
+      <span class="feat-icon">🔒</span>
+      <div class="feat-title">100% Safe</div>
+      <div class="feat-desc">No adult content, no violence, no bad language — always safe, always educational, always positive.</div>
+      <div class="feat-line"></div>
+    </div>
+  </div>
+</section>
+
+<!-- CALLOUT -->
+<section class="callout-section">
+  <div class="callout-inner">
+    <div class="callout-quote">Learning feels like magic<br>when <span>Groot is your guide</span></div>
+    <p class="callout-sub">Join thousands of young learners exploring science, maths, animals, space and more — with a friend who always has time for one more question.</p>
+    <button class="callout-btn" onclick="openModal('signupModal')">🌱 Join Free Today</button>
+  </div>
+</section>
+
+<footer>
+  © 2025 Groot AI — Growing minds, one question at a time 🌿
+</footer>
+
+<!-- LOGIN MODAL -->
+<div class="modal-bg" id="loginModal">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeModal('loginModal')">✕</button>
+    <div class="auth-groot">
+      <img src="{{ url_for('static', filename='img/groot_Logo.png') }}" alt="Groot AI" style="width:110px;height:auto;">
+    </div>
+    <div class="auth-title">Welcome Back!</div>
+    <div class="auth-sub">Groot remembers you! 🌿</div>
+    <div class="auth-error" id="login-err"></div>
+    <div class="form-group"><label>Email</label><input type="email" id="l-email" placeholder="your@email.com"/></div>
+    <div class="form-group"><label>Password</label><input type="password" id="l-pass" placeholder="••••••"/></div>
+    <button class="btn-auth" onclick="doLogin()">🌿 Login to Groot AI</button>
+    <div class="auth-switch">No account? <a onclick="switchModal('loginModal','signupModal')">Sign up free!</a></div>
+  </div>
+</div>
+
+<!-- SIGNUP MODAL -->
+<div class="modal-bg" id="signupModal">
+  <div class="auth-box">
+    <button class="auth-close" onclick="closeModal('signupModal')">✕</button>
+    <div class="auth-groot">
+      <img src="{{ url_for('static', filename='img/groot_Logo.png') }}" alt="Groot AI" style="width:110px;height:auto;">
+    </div>
+    <div class="auth-title">Join Groot AI!</div>
+    <div class="auth-sub">We are Groot! Let's learn together 🌱</div>
+    <div class="auth-error" id="signup-err"></div>
+    <div class="form-group"><label>Username</label><input type="text" id="s-name" placeholder="Cool username"/></div>
+    <div class="form-group"><label>Email</label><input type="email" id="s-email" placeholder="your@email.com"/></div>
+    <div class="form-group"><label>Password (6+ chars)</label><input type="password" id="s-pass" placeholder="••••••"/></div>
+    <div class="form-group">
+      <label>Your Age</label>
+      <select id="s-age">
+        <option value="5">5 years old</option><option value="6">6 years old</option>
+        <option value="7">7 years old</option><option value="8" selected>8 years old</option>
+        <option value="9">9 years old</option><option value="10">10 years old</option>
+        <option value="11">11 years old</option><option value="12">12 years old</option>
+        <option value="13">13+ years old</option>
+      </select>
+    </div>
+    <button class="btn-auth" onclick="doSignup()">🌿 Create My Account</button>
+    <div class="auth-switch">Already have an account? <a onclick="switchModal('signupModal','loginModal')">Login!</a></div>
+  </div>
+</div>
+
+<script>
+/* ─── NO CUSTOM CURSOR – use default browser cursor ─── */
+
+/* ─── PARTICLE CANVAS ─── */
+const canvas = document.getElementById('particle-canvas');
+const ctx = canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+resize(); window.addEventListener('resize',resize);
+
+function Particle(){
+  this.reset=function(){
+    this.x=Math.random()*W;
+    this.y=Math.random()*H;
+    this.size=Math.random()*1.8+.4;
+    this.speedX=(Math.random()-.5)*.25;
+    this.speedY=(Math.random()-.5)*.25;
+    this.opacity=Math.random()*.5+.1;
+    this.opacityDir=(Math.random()>.5?1:-1)*0.003;
+    const c=['#a8e6ab','#6fcf74','#f5c842','#d4edd6'];
+    this.color=c[Math.floor(Math.random()*c.length)];
+  };
+  this.reset();
+}
+for(let i=0;i<140;i++){const p=new Particle();p.x=Math.random()*W;p.y=Math.random()*H;particles.push(p)}
+
+function drawParticles(){
+  ctx.clearRect(0,0,W,H);
+  particles.forEach((p,i)=>{
+    p.opacity+=p.opacityDir;
+    if(p.opacity>0.65||p.opacity<0.05) p.opacityDir*=-1;
+    p.x+=p.speedX; p.y+=p.speedY;
+    if(p.x<0||p.x>W||p.y<0||p.y>H) p.reset();
+    for(let j=i+1;j<particles.length;j++){
+      const q=particles[j];
+      const ddx=p.x-q.x, ddy=p.y-q.y;
+      const d=Math.sqrt(ddx*ddx+ddy*ddy);
+      if(d<90){
+        ctx.beginPath();
+        ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle=`rgba(74,158,80,${(1-d/90)*.06})`;
+        ctx.lineWidth=.5; ctx.stroke();
+      }
+    }
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+    ctx.fillStyle=p.color;
+    ctx.globalAlpha=p.opacity;
+    ctx.fill();
+    ctx.globalAlpha=1;
+  });
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ─── NAV SCROLL ─── */
+const nav=document.getElementById('main-nav');
+window.addEventListener('scroll',()=>{
+  nav.classList.toggle('scrolled',window.scrollY>60);
+});
+
+/* ─── TYPEWRITER ─── */
+const phrases=[
+  'I am Groot! (Your Super Smart Learning Friend)',
+  'I am Groot! Let\'s explore the universe together!',
+  'I am Groot! Ask me anything, I\'ll help you learn!',
+  'I am Groot! Science, maths, animals & more! 🌿',
+];
+let phraseIdx=0,charIdx=0,deleting=false;
+const twEl=document.getElementById('typewriterEl');
+function typeLoop(){
+  const phrase=phrases[phraseIdx];
+  if(!deleting){
+    twEl.textContent=phrase.slice(0,charIdx+1);
+    charIdx++;
+    if(charIdx===phrase.length){deleting=true;setTimeout(typeLoop,1800);return;}
+  } else {
+    twEl.textContent=phrase.slice(0,charIdx-1);
+    charIdx--;
+    if(charIdx===0){deleting=false;phraseIdx=(phraseIdx+1)%phrases.length;}
+  }
+  setTimeout(typeLoop,deleting?42:58);
+}
+
+/* ─── INTRO SPLASH ─── */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('intro').classList.add('hidden');
+    nav.classList.add('ready');
+    // Stagger hero element reveals
+    const heroLogoImg=document.getElementById('heroLogoImg');
+    const heroIamGrootImg=document.getElementById('heroIamGrootImg');
+    setTimeout(()=>heroLogoImg.classList.add('visible'),100);
+    setTimeout(()=>heroIamGrootImg.classList.add('visible'),300);
+    setTimeout(()=>{
+      document.querySelectorAll('.hero-badge,.hero-tagline,.hero-desc,.hero-btns').forEach(el=>{
+        setTimeout(()=>el.classList.add('visible'),80);
+      });
+      typeLoop();
+    },300);
+  }, 1400);
+});
+
+/* ─── VIDEO SCROLL REVEAL + AUTOPLAY ─── */
+const videoObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    const wrap=e.target;
+    const vid=wrap.querySelector('video');
+    if(e.isIntersecting){
+      wrap.classList.add('visible');
+      if(vid){vid.load();vid.play().catch(()=>{});}
+    } else {
+      if(vid){vid.pause();}
+    }
+  });
+},{threshold:0.25});
+
+document.querySelectorAll('.video-wrapper').forEach(w=>videoObserver.observe(w));
+
+/* ─── SCROLL REVEAL (cards, stats, callout) ─── */
+const revealEls = document.querySelectorAll('.feat-card,.section-label,.section-title,.stat-item,.callout-inner');
+const io = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      io.unobserve(e.target);
+    }
+  });
+},{threshold:0.12});
+revealEls.forEach(el=>io.observe(el));
+
+/* ─── ANIMATED COUNTERS ─── */
+function animateCounter(el,target,suffix=''){
+  const start=performance.now();
+  const duration=2000;
+  function update(now){
+    const t=Math.min((now-start)/duration,1);
+    const ease=1-Math.pow(1-t,3);
+    const val=Math.floor(ease*target);
+    el.textContent=(val>=1000000?'1M+':(val>=1000?(val/1000).toFixed(0)+'K+':val))+suffix;
+    if(t<1) requestAnimationFrame(update);
+    else el.textContent=(target>=1000000?'1M+':(target>=1000?(target/1000).toFixed(0)+'K':target))+suffix;
+  }
+  requestAnimationFrame(update);
+}
+const countIO = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const num=e.target.querySelector('[data-count]');
+      if(num) animateCounter(num, parseInt(num.dataset.count));
+      const suf=e.target.querySelector('[data-suffix]');
+      if(suf) animateCounter(suf, parseInt(suf.textContent), suf.dataset.suffix);
+      countIO.unobserve(e.target);
+    }
+  });
+},{threshold:.4});
+document.querySelectorAll('.stat-item').forEach(el=>countIO.observe(el));
+
+/* ─── MODALS ─── */
+function openModal(id){document.getElementById(id).classList.add('show')}
+function closeModal(id){document.getElementById(id).classList.remove('show')}
+function switchModal(from,to){closeModal(from);openModal(to)}
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('show')});
+});
+
+/* ─── AUTH ─── */
+async function doLogin(){
+  const email=document.getElementById('l-email').value.trim();
+  const pass=document.getElementById('l-pass').value;
+  const err=document.getElementById('login-err');
+  err.style.display='none';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass})});
+    const d=await r.json();
+    if(d.success){window.location.href='/chat';}
+    else{err.textContent=d.error||'Login failed!';err.style.display='block';}
+  }catch(e){err.textContent='Connection error!';err.style.display='block';}
+}
+async function doSignup(){
+  const username=document.getElementById('s-name').value.trim();
+  const email=document.getElementById('s-email').value.trim();
+  const pass=document.getElementById('s-pass').value;
+  const age=document.getElementById('s-age').value;
+  const err=document.getElementById('signup-err');
+  err.style.display='none';
+  try{
+    const r=await fetch('/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,email,password:pass,age})});
+    const d=await r.json();
+    if(d.success){window.location.href='/chat';}
+    else{err.textContent=d.error||'Signup failed!';err.style.display='block';}
+  }catch(e){err.textContent='Connection error!';err.style.display='block';}
+}
+document.getElementById('l-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+document.getElementById('s-pass').addEventListener('keydown',e=>{if(e.key==='Enter')doSignup()});
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Admin Login — Groot AI 🌿</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Nunito',sans-serif}
+body{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  background:url('static/img/grootBG.jpeg') no-repeat center center fixed;
+  background-size:cover;
+  color:#d4edd6;padding:20px;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;
+  background:rgba(5,14,6,0.72);
+  pointer-events:none;
+}
+.card{
+  position:relative;z-index:1;
+  width:100%;max-width:460px;
+  background:linear-gradient(145deg,rgba(20,41,22,0.97),rgba(10,26,13,0.97));
+  border:1px solid rgba(74,158,80,0.3);
+  border-radius:24px;padding:40px;
+  box-shadow:0 30px 80px rgba(0,0,0,.7),0 0 60px rgba(74,158,80,0.1);
+}
+.logo-wrap{text-align:center;margin-bottom:20px}
+.logo-wrap svg{width:80px;height:80px;filter:drop-shadow(0 0 18px rgba(111,207,116,0.6));animation:groot-idle 2s ease-in-out infinite alternate}
+@keyframes groot-idle{0%{transform:rotate(-4deg)}100%{transform:rotate(4deg)}}
+.logo{font-family:'Fredoka One',cursive;font-size:28px;text-align:center;margin-bottom:4px;
+  background:linear-gradient(135deg,#6fcf74,#f5c842);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.sub{text-align:center;color:#5a8a5e;margin-bottom:26px;font-size:13px}
+label{display:block;font-weight:800;font-size:12px;margin:14px 0 5px;color:#5a8a5e;text-transform:uppercase;letter-spacing:.5px}
+input{
+  width:100%;padding:13px 16px;border-radius:12px;
+  border:1px solid rgba(74,158,80,0.25);
+  background:rgba(74,158,80,0.08);color:#d4edd6;font-size:15px;outline:none;
+  font-family:'Nunito',sans-serif;transition:all .2s;
+}
+input:focus{border-color:rgba(111,207,116,0.5);box-shadow:0 0 0 3px rgba(74,158,80,0.12)}
+input::placeholder{color:rgba(74,158,80,0.3)}
+button{
+  margin-top:22px;width:100%;padding:14px;border:none;border-radius:30px;
+  background:linear-gradient(135deg,#4a9e50,#6fcf74);
+  color:#0a1a0d;font-size:16px;font-weight:900;cursor:pointer;
+  font-family:'Fredoka One',cursive;
+  box-shadow:0 4px 18px rgba(74,158,80,0.4);transition:all .2s;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 6px 24px rgba(74,158,80,0.6)}
+.error{
+  color:#ff9988;font-size:13px;margin-top:12px;text-align:center;min-height:18px;
+  background:rgba(232,93,74,0.1);border:1px solid rgba(232,93,74,0.2);
+  border-radius:8px;padding:8px;display:none;
+}
+.hint{margin-top:18px;text-align:center;font-size:12px;color:#3d6a41}
+.hint code{background:rgba(74,158,80,0.12);padding:2px 7px;border-radius:5px;color:#6fcf74}
+
+/* ── RESPONSIVE ── */
+@media(max-width:768px){
+  body{
+    padding:16px;
+    background-image:url('static/img/grootBGMob.jpeg');
+    background-attachment:scroll;
+    background-position:center top;
+  }
+  .card{padding:30px 24px}
+}
+@media(max-width:480px){
+  body{
+    padding:0;
+    align-items:flex-end;
+    background-position:center 8%;
+  }
+  .card{
+    border-radius:20px 20px 0 0;
+    padding:28px 18px 32px;
+    max-width:100%;
+    min-height:auto;
+  }
+  .logo-wrap svg{width:64px;height:64px}
+  .logo{font-size:24px}
+  input{padding:14px 14px;font-size:15px}
+  button{padding:15px;font-size:15px}
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo-wrap">
+      <img src="{{ url_for('static', filename='img/groot_Logo.png') }}" alt="Groot AI" class="sidebar-groot-img" style="width:220px;height:auto;object-fit:contain;">
+  </div>
+  <div class="logo">🛡️ Groot Admin</div>
+  <p class="sub">Training dashboard — Groot AI</p>
+  <label>Username</label>
+  <input id="u" placeholder="admin" autocomplete="username"/>
+  <label>Password</label>
+  <input id="p" type="password" placeholder="••••••" autocomplete="current-password"/>
+  <button onclick="go()">🌿 Enter the Forest</button>
+  <div class="error" id="err"></div>
+  <!-- <div class="hint">Default: <code>admin</code> / <code>admin123</code></div> -->
+</div>
+<script>
+async function go(){
+  const u=document.getElementById('u').value.trim();
+  const p=document.getElementById('p').value;
+  const err=document.getElementById('err');
+  err.style.display='none';
+  const r=await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+  const d=await r.json();
+  if(d.success){location.reload();}
+  else{err.textContent=d.error||'Wrong credentials!';err.style.display='block';}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+</script>
+</body>
+</html>
