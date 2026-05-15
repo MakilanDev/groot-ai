@@ -456,6 +456,169 @@ body{
   box-shadow:0 4px 20px rgba(0,0,0,0.4);
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== MOBILE VIEW FIX ===== */
+@media (max-width: 768px) {
+  body {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: auto;
+    min-height: 60px;
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .groot-avatar-wrap,
+  .groot-avatar {
+    width: 42px;
+    height: 42px;
+  }
+
+  .groot-info h2 {
+    font-size: 16px;
+  }
+
+  .groot-info p {
+    font-size: 9px;
+  }
+
+  .topbar-right {
+    gap: 5px;
+  }
+
+  .user-badge {
+    display: none;
+  }
+
+  .btn-clear-chat,
+  .btn-logout {
+    font-size: 10px;
+    padding: 6px 8px;
+  }
+
+  .main {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 120px;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 8px;
+    gap: 8px;
+    border-right: none;
+    border-bottom: 1px solid rgba(74,158,80,0.12);
+  }
+
+  .sidebar-groot,
+  .sidebar-title,
+  .sidebar-divider,
+  .sidebar-quote {
+    display: none;
+  }
+
+  .quick-btn {
+    min-width: 130px;
+    font-size: 11px;
+    padding: 8px;
+  }
+
+  .quick-btn span {
+    font-size: 9px;
+  }
+
+  .messages {
+    padding: 12px 10px 8px;
+    gap: 10px;
+  }
+
+  .welcome {
+    padding: 15px 10px;
+  }
+
+  .welcome-groot {
+    width: 160px !important;
+    height: auto;
+  }
+
+  .welcome h2 {
+    font-size: 22px;
+  }
+
+  .welcome-sub {
+    font-size: 13px;
+  }
+
+  .subject-pills {
+    gap: 6px;
+  }
+
+  .pill {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+
+  .msg-col {
+    max-width: 82%;
+  }
+
+  .bubble {
+    font-size: 13px;
+    padding: 10px 12px;
+    line-height: 1.6;
+  }
+
+  .avatar-sm {
+    width: 28px;
+    height: 28px;
+  }
+
+  .input-area {
+    padding: 8px 10px 10px;
+  }
+
+  .input-row {
+    border-radius: 16px;
+    padding: 7px 8px 7px 12px;
+  }
+
+  #msg-input {
+    font-size: 14px;
+  }
+
+  .btn-send {
+    width: 40px;
+    height: 40px;
+  }
+
+  .input-hint {
+    display: none;
+  }
+
+  .modal-box {
+    width: 92%;
+    padding: 22px;
+  }
+
+  .modal-btns {
+    flex-direction: column;
+  }
+
+  .modal-btn {
+    width: 100%;
+  }
+
+  .lightbox-img {
+    max-width: 94vw;
+    max-height: 65vh;
+  }
+}
 </style>
 </head>
 <body>
